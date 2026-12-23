@@ -46,7 +46,7 @@ xelatex — третий прогон (финальные номера стра�
 Overleaf
 Проект доступен в Overleaf:
 
-https://www.overleaf.com/project/6b2c042dab920a8e22ff0f4d/share#f70cc7b29fc3249d747dcbd27d5ea114c626d02a3b93a582
+[https://www.overleaf.com/project/6b2c042dab920a8e22ff0f4d/share#f70cc7b29fc3249d747dcbd27d5ea114c626d02a3b93a582](https://www.overleaf.com/project/6b2c042dab920a8e22ff0f4d/share#f70cc7b29fc3249d747dcbd27d5ea114c626d02a3b93a582)
 
 Настройки:
 
