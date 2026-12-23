@@ -1,0 +1,81 @@
+\chapter{Разведочный анализ данных с использованием PySpark}
+\label{ch:first}
+
+\section{Постановка задачи разведочного анализа}
+
+В рамках первой части работы был проведен разведочный анализ данных (EDA) с использованием PySpark. Задачей являлось исследование структуры датасета, выявление аномалий, обработка выбросов и сохранение очищенных данных в табличный формат Apache Iceberg для их дальнейшего использования в задачах машинного обучения \cite{tekdogan2021}.
+
+\section{Описание датасета}
+
+Для исследования был выбран датасет Video Game Market Price and Revenue Dataset (ссылка: \url{https://www.kaggle.com/datasets/amith1707/video-game-market-price-and-revenue-dataset}).
+
+Датасет представляет собой симуляцию рыночных показателей видеоигр за период с 2019 по 2024 год. Объем данных составляет более 5.5 миллионов строк (около 4.7 ГБ в формате CSV). Каждая строка --- это еженедельное наблюдение за конкретной игрой. Всего в датасете представлено около 10\,000 уникальных игр на различных платформах (PC, PlayStation, Xbox, Nintendo Switch).
+\cite{karau2015,white2013,pyspark_eda}
+
+В таблице \ref{tab:features} приведено описание основных признаков, использованных в работе.
+
+\begin{table}[H]
+\caption{Описание ключевых признаков датасета}
+\label{tab:features}
+\begin{tabular}{|p{4.5cm}|p{8.5cm}|}
+\hline
+Признак & Расшифровка признака \\
+\hline
+game\_id & Идентификатор игры \\
+\hline
+platform & Платформа (PC, PS5, Xbox, Switch) \\
+\hline
+genre & Жанр игры \\
+\hline
+current\_price\_usd & Текущая цена в USD \\
+\hline
+discount\_pct & Процент скидки \\
+\hline
+concurrent\_players & Одновременные игроки \\
+\hline
+review\_count & Количество отзывов \\
+\hline
+steam\_rating\_pct & Рейтинг Steam (доля от 0 до 1) \\
+\hline
+hype\_score & Индекс «хайпа» вокруг игры \\
+\hline
+estimated\_revenue\_usd & Оценка выручки в USD (целевая переменная) \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Определение пропущенных значений}
+
+В ходе разведочного анализа была проведена проверка на наличие пропущенных значений (NULL) с использованием Spark DataFrame API. Проверка показала, что в выбранных для анализа 37 колонках пропущенные значения отсутствуют (0.00\%). Это связано с тем, что датасет является синтетически сгенерированным.
+
+Также были проанализированы количественные признаки. Для признака \texttt{days\_since\_release} были выявлены выбросы (значения больше 2190 дней, что превышает 6-летний период датасета). Эти выбросы были ограничены максимальным значением 2190.
+
+\section{Визуализация распределений признаков}
+
+Для визуального анализа распределения количественных признаков в PySpark использовались агрегация данных и последующее построение графиков с помощью библиотеки Seaborn. Поскольку исходный датафрейм содержит миллионы строк, данные предварительно группировались по бинам (интервалам) прямо в Spark, и только затем переносились в память драйвера для отрисовки.
+
+Ниже приведен фрагмент кода, реализующий построение гистограммы распределения (в качестве примера взят признак \texttt{estimated\_units\_sold}):
+
+\begin{lstlisting}[language=Python,breaklines=true,basicstyle=\ttfamily\footnotesize]
+import seaborn as sns
+import matplotlib.pyplot as plt
+from pyspark.sql.functions import col, floor
+
+def plot_quant_distribution(data, column, num_bins=200):
+    min_value = data.agg({column: "min"}).collect()[0][0]
+    max_value = data.agg({column: "max"}).collect()[0][0]
+    bin_size = (max_value - min_value) / num_bins
+    data = data.withColumn("bin", floor((col(column) - min_value) / bin_size))
+    bin_counts = data.groupBy("bin").count()
+    bin_counts_pd = bin_counts.limit(1000).toPandas()
+    plt.figure(figsize=(15, 5))
+    sns.histplot(data=bin_counts_pd, x="bin", weights="count", kde=True)
+    plt.title(f"Distribution of {column}")
+    plt.show()
+
+plot_quant_distribution(data=df, column="estimated_units_sold")
+\end{lstlisting}
+
+\section{Выводы}
+
+В ходе разведочного анализа был успешно обработан датасет объемом 4.7 ГБ. Данные были очищены от выбросов, приведены к корректным типам и сохранены в таблицу \texttt{sobd\_lab1\_processed\_table}. Анализ показал сильный дисбаланс в сторону «бестселлеров» и выявил сильные корреляции между показателями вовлеченности игроков и коммерческим успехом \cite{zaharia2021}.

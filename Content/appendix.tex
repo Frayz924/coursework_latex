@@ -1,0 +1,19 @@
+\chapter{Пример листинга программного кода}
+
+\begin{lstlisting}[language=Python,breaklines=true,basicstyle=\ttfamily\footnotesize]
+import os
+from pyspark.sql import SparkSession
+from pyspark import SparkConf
+
+def create_spark_configuration() -> SparkConf:
+    user_name = os.getenv("USER")
+    conf = SparkConf()
+    conf.setAppName("lab 2 Test")
+    conf.setMaster("yarn")
+    return conf
+
+conf = create_spark_configuration()
+spark = SparkSession.builder.config(conf=conf).getOrCreate()
+spark.catalog.setCurrentDatabase("krutov_database")
+df = spark.table("sobd_lab1_processed_table")
+\end{lstlisting}
